@@ -5,12 +5,15 @@ function time(s) {
   return m ? ((Number(m[1] || 0)*60 + Number(m[2]))*60 + Number(m[3]))*1000 + Number(m[4]) : NaN;
 }
 // Strip known caption markup only. A comparison like x<y and z>w is visible text.
+// Decode references last, in one pass, so &lt;i&gt; stays text and &amp;lt; displays as &lt;.
 function visibleText(row) {
   const timestamp = /<(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}>/g;
   const style = /<\/?(?:b|i|u|s|c|ruby|rt)(?:\.[^\s<>.]+)*\s*>/gi;
   const annotation = /<(?:v|lang)(?:\.[^\s<>.]+)*(?:\s+[^<>]+)?>|<\/(?:v|lang)\s*>/gi;
   const font = /<font(?:\s+[^<>]+)?>|<\/font\s*>/gi;
-  return row.replace(timestamp, "").replace(style, "").replace(annotation, "").replace(font, "").trim();
+  const references = {"&amp;":"&", "&lt;":"<", "&gt;":">"};
+  return row.replace(timestamp, "").replace(style, "").replace(annotation, "").replace(font, "").trim()
+    .replace(/&(?:amp|lt|gt);/g, ref => references[ref]);
 }
 // A pasted timing row may use WebVTT settings without a WEBVTT header.
 function validSuffix(text,vtt) {

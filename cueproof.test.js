@@ -99,3 +99,20 @@ test("jump to the final line or empty source",()=>{
   assert.deepEqual(lineRange("one\ntwo",2),[4,7]);
   assert.deepEqual(lineRange("",1),[0,0]);
 });
+
+for (const [text, length] of [
+  ["A &amp; B", 5],
+  ["2 &lt; 3 &gt; 1", 9],
+  ["&amp;lt;", 4],
+  ["&amp;amp;", 5],
+  ["&lt;i&gt;Hi&lt;/i&gt;", 9],
+  ["<i>A &amp; B</i>", 5],
+  ["R&D &copy;", 10]
+]) test("measures character references as displayed: " + text, () => {
+  const source = "WEBVTT\n\n" + cue + text;
+  assert.deepEqual(codes(source, {width:length, speed:length}), []);
+  const {issues} = review(source, {width:length-1, speed:length-1});
+  assert.deepEqual(issues.map(x => x.code), ["WIDTH", "SPEED"]);
+  assert.equal(issues[0].message, length + " characters on one line (limit " + (length-1) + ")");
+  assert.equal(issues[1].message, length + ".0 characters/sec (limit " + (length-1) + ")");
+});
